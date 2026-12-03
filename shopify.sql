@@ -1,596 +1,229 @@
-
-
--- =========================================================
--- SHOPIFY DATA ANALYTICS PROJECT
--- Database: analytics_project
--- Table: shopify_orders
--- MySQL 8.0+
--- =========================================================
-
-CREATE DATABASE IF NOT EXISTS analytics_project;
 USE analytics_project;
 
--- =========================================================
--- STEP 1: CREATE ORDER-LEVEL VIEW
--- One row per order
--- =========================================================
+SHOW TABLES;
 
-DROP VIEW IF EXISTS v_orders;
+SELECT 'dim_customer' AS table_name, COUNT(*) AS total_rows FROM dim_customer
+UNION ALL
+SELECT 'dim_product', COUNT(*) FROM dim_product
+UNION ALL
+SELECT 'dim_discount', COUNT(*) FROM dim_discount
+UNION ALL
+SELECT 'dim_date', COUNT(*) FROM dim_date
+UNION ALL
+SELECT 'fact_orders', COUNT(*) FROM fact_orders
+UNION ALL
+SELECT 'fact_order_items', COUNT(*) FROM fact_order_items
+UNION ALL
+SELECT 'fact_refunds', COUNT(*) FROM fact_refunds;
 
-CREATE VIEW v_orders AS
-SELECT
-    order_id,
-    DATE(order_date) AS order_day,
-    DATE_FORMAT(order_date, '%Y-%m') AS order_month,
-    YEAR(order_date) AS order_year,
-    customer_id,
-    customer_country,
-    customer_city,
-    traffic_source,
-    device,
-    financial_status,
-    fulfillment_status,
-    is_first_order,
-    subtotal,
-    discount_amount,
-    shipping_fee,
-    tax,
-    total_price,
-    refund_amount,
-    refund_reason
-FROM shopify_orders
-WHERE is_first_line_of_order = 1
-  AND financial_status <> 'voided';
-
--- =========================================================
--- STEP 2: CREATE ITEM-LEVEL VIEW
--- One row per order line item
--- =========================================================
-
-DROP VIEW IF EXISTS v_items;
-
-CREATE VIEW v_items AS
-SELECT
-    order_id,
-    line_item_id,
-    DATE(order_date) AS order_day,
-    DATE_FORMAT(order_date, '%Y-%m') AS order_month,
-    YEAR(order_date) AS order_year,
-    customer_id,
-    product_id,
-    product_title,
-    category,
-    vendor,
-    customer_country,
-    traffic_source,
-    device,
-    quantity,
-    list_price,
-    unit_price,
-    unit_cost,
-    line_total,
-    gross_profit,
-    discount_code,
-    discount_type,
-    discount_value,
-    discount_amount
-FROM shopify_orders
-WHERE financial_status <> 'voided';
-
--- =========================================================
--- QUERY 1: KPI SUMMARY
--- =========================================================
+USE analytics_project;
 
 SELECT
-    COUNT(DISTINCT order_id) AS total_orders,
-    COUNT(DISTINCT customer_id) AS total_customers,
-    ROUND(SUM(total_price), 2) AS total_revenue,
-    ROUND(AVG(total_price), 2) AS average_order_value,
-    ROUND(SUM(refund_amount), 2) AS total_refunds,
-    ROUND(SUM(total_price - refund_amount), 2) AS net_revenue,
-    ROUND(SUM(discount_amount), 2) AS total_discount
-FROM v_orders;
+    COUNT(DISTINCT order_id) AS Total_Orders,
+    ROUND(SUM(total_price), 2) AS Total_Revenue,
+    ROUND(AVG(total_price), 2) AS Average_Order_Value,
+    COUNT(DISTINCT customer_id) AS Total_Customers
+FROM fact_orders;
 
--- =========================================================
--- QUERY 2: REPEAT CUSTOMER RATE AND GROSS MARGIN
--- =========================================================
-
-SELECT
-    COUNT(*) AS total_customers,
-
-    SUM(CASE
-        WHEN customer_orders > 1 THEN 1
-        ELSE 0
-    END) AS repeat_customers,
-
-    ROUND(
-        100.0 * SUM(CASE
-            WHEN customer_orders > 1 THEN 1
-            ELSE 0
-        END) / NULLIF(COUNT(*), 0),
-        2
-    ) AS repeat_customer_rate,
-
-    ROUND(
-        100.0 * (
-            SELECT SUM(gross_profit)
-            FROM v_items
-        ) / NULLIF((
-            SELECT SUM(line_total)
-            FROM v_items
-        ), 0),
-        2
-    ) AS gross_margin_percentage
-
-FROM (
-    SELECT
-        customer_id,
-        COUNT(DISTINCT order_id) AS customer_orders
-    FROM v_orders
-    WHERE customer_id IS NOT NULL
-    GROUP BY customer_id
-) AS customer_summary;
-
--- =========================================================
--- QUERY 3: MONTHLY REVENUE, MOM GROWTH AND YTD REVENUE
--- =========================================================
-
-WITH monthly_sales AS (
-    SELECT
-        DATE_FORMAT(order_day, '%Y-%m') AS order_month,
-        SUM(total_price) AS monthly_revenue
-    FROM v_orders
-    GROUP BY DATE_FORMAT(order_day, '%Y-%m')
-),
-
-monthly_comparison AS (
-    SELECT
-        order_month,
-        monthly_revenue,
-
-        LAG(monthly_revenue) OVER (
-            ORDER BY order_month
-        ) AS previous_month_revenue
-
-    FROM monthly_sales
-)
-
-SELECT
-    order_month,
-    ROUND(monthly_revenue, 2) AS monthly_revenue,
-
-    ROUND(
-        100.0 * (monthly_revenue - previous_month_revenue)
-        / NULLIF(previous_month_revenue, 0),
-        2
-    ) AS mom_growth_percentage,
-
-    ROUND(
-        SUM(monthly_revenue) OVER (
-            PARTITION BY LEFT(order_month, 4)
-            ORDER BY order_month
-        ),
-        2
-    ) AS ytd_revenue
-
-FROM monthly_comparison
-ORDER BY order_month;
-
--- =========================================================
--- QUERY 4: REVENUE BY YEAR
--- =========================================================
+USE analytics_project;
 
 SELECT
     order_year,
+    order_month,
     COUNT(DISTINCT order_id) AS total_orders,
-    ROUND(SUM(total_price), 2) AS total_revenue,
-    ROUND(AVG(total_price), 2) AS average_order_value
-FROM v_orders
-GROUP BY order_year
-ORDER BY order_year;
+    ROUND(SUM(total_price), 2) AS monthly_revenue
+FROM fact_orders
+GROUP BY
+    order_year,
+    order_month
+ORDER BY
+    order_year,
+    STR_TO_DATE(CONCAT(order_month, ' 01 ', order_year), '%M %d %Y');
 
--- =========================================================
--- QUERY 5: REVENUE BY COUNTRY
--- =========================================================
+    USE analytics_project;
 
 SELECT
-    customer_country,
-    COUNT(DISTINCT order_id) AS total_orders,
-    COUNT(DISTINCT customer_id) AS total_customers,
-    ROUND(SUM(total_price), 2) AS total_revenue
-FROM v_orders
-GROUP BY customer_country
-ORDER BY total_revenue DESC;
-
--- =========================================================
--- QUERY 6: REVENUE BY TRAFFIC SOURCE
--- =========================================================
-
-SELECT
-    traffic_source,
-    COUNT(DISTINCT order_id) AS total_orders,
-    COUNT(DISTINCT customer_id) AS total_customers,
-    ROUND(SUM(total_price), 2) AS total_revenue,
-    ROUND(AVG(total_price), 2) AS average_order_value
-FROM v_orders
-GROUP BY traffic_source
-ORDER BY total_revenue DESC;
-
--- =========================================================
--- QUERY 7: ORDERS BY DEVICE
--- =========================================================
-
-SELECT
-    device,
-    COUNT(DISTINCT order_id) AS total_orders,
-    ROUND(SUM(total_price), 2) AS total_revenue,
-    ROUND(AVG(total_price), 2) AS average_order_value
-FROM v_orders
-GROUP BY device
-ORDER BY total_orders DESC;
-
--- =========================================================
--- QUERY 8: TOP 10 PRODUCTS
--- =========================================================
-
-SELECT
-    product_id,
-    product_title,
-    SUM(quantity) AS units_sold,
-    COUNT(DISTINCT order_id) AS total_orders,
-    ROUND(SUM(line_total), 2) AS total_revenue,
-    ROUND(SUM(gross_profit), 2) AS total_gross_profit
-FROM v_items
-GROUP BY product_id, product_title
-ORDER BY total_revenue DESC
+    p.product_id,
+    p.title AS product_name,
+    p.category,
+    SUM(oi.quantity) AS units_sold,
+    ROUND(SUM(oi.line_total), 2) AS total_revenue,
+    ROUND(SUM(oi.gross_profit), 2) AS total_profit
+FROM fact_order_items oi
+JOIN dim_product p
+    ON oi.product_id = p.product_id
+GROUP BY
+    p.product_id,
+    p.title,
+    p.category
+ORDER BY
+    units_sold DESC
 LIMIT 10;
 
--- =========================================================
--- QUERY 9: CATEGORY PERFORMANCE
--- =========================================================
+USE analytics_project;
 
 SELECT
-    category,
-    SUM(quantity) AS units_sold,
-    COUNT(DISTINCT order_id) AS total_orders,
-    ROUND(SUM(line_total), 2) AS total_revenue,
-    ROUND(SUM(gross_profit), 2) AS total_gross_profit,
+    p.category,
+    COUNT(DISTINCT oi.product_id) AS total_products,
+    SUM(oi.quantity) AS units_sold,
+    ROUND(SUM(oi.line_total), 2) AS total_revenue,
+    ROUND(SUM(oi.gross_profit), 2) AS total_profit
+FROM fact_order_items oi
+JOIN dim_product p
+    ON oi.product_id = p.product_id
+GROUP BY
+    p.category
+ORDER BY
+    total_revenue DESC;
 
-    ROUND(
-        100.0 * SUM(gross_profit)
-        / NULLIF(SUM(line_total), 0),
-        2
-    ) AS gross_margin_percentage
+ USE analytics_project;
 
-FROM v_items
-GROUP BY category
-ORDER BY total_revenue DESC;
-
--- =========================================================
--- QUERY 10: CUSTOMER COHORT RETENTION
--- Cohort = customer's first purchase month
--- =========================================================
-
-WITH customer_first_purchase AS (
-    SELECT
-        customer_id,
-        MIN(order_day) AS first_order_day,
-        DATE_FORMAT(MIN(order_day), '%Y-%m') AS cohort_month
-    FROM v_orders
-    WHERE customer_id IS NOT NULL
-    GROUP BY customer_id
-),
-customer_activity AS (
-    SELECT DISTINCT
-        o.customer_id,
-        f.cohort_month,
-        o.order_month,
-
-        TIMESTAMPDIFF(
-            MONTH,
-            STR_TO_DATE(
-                CONCAT(f.cohort_month, '-01'),
-                '%Y-%m-%d'
-            ),
-            STR_TO_DATE(
-                CONCAT(o.order_month, '-01'),
-                '%Y-%m-%d'
-            )
-        ) AS month_number
-
-    FROM v_orders o
-    JOIN customer_first_purchase f
-        ON o.customer_id = f.customer_id
-),
-cohort_size AS (
-    SELECT
-        cohort_month,
-        COUNT(DISTINCT customer_id) AS cohort_customers
-    FROM customer_first_purchase
-    GROUP BY cohort_month
-),
-retention_data AS (
-    SELECT
-        cohort_month,
-        month_number,
-        COUNT(DISTINCT customer_id) AS active_customers
-    FROM customer_activity
-    GROUP BY cohort_month, month_number
+-- Q16 Quarterly revenue with year-over-year growth
+WITH q AS (
+  SELECT d.year, d.quarter, SUM(o.total_price) AS revenue
+  FROM fact_orders o
+  JOIN dim_date d ON d.`date` = o.order_date
+  GROUP BY d.year, d.quarter
 )
-SELECT
-    r.cohort_month,
-    c.cohort_customers,
-    r.month_number,
-    r.active_customers,
+SELECT year, quarter, ROUND(revenue,0) AS revenue,
+  ROUND(100.0*(revenue - LAG(revenue,4) OVER (ORDER BY year, quarter))
+        / LAG(revenue,4) OVER (ORDER BY year, quarter), 1) AS yoy_pct
+FROM q
+ORDER BY year, quarter;
 
-    ROUND(
-        100.0 * r.active_customers
-        / NULLIF(c.cohort_customers, 0),
-        2
-    ) AS retention_percentage
+-- Q17 Net revenue after refunds by month
+SELECT o.order_month,
+  ROUND(SUM(o.total_price),0) AS gross_revenue,
+  ROUND(COALESCE(SUM(r.refunded),0),0) AS refunded,
+  ROUND(SUM(o.total_price) - COALESCE(SUM(r.refunded),0),0) AS net_revenue,
+  ROUND(100.0*COALESCE(SUM(r.refunded),0)/SUM(o.total_price),1) AS refund_pct
+FROM fact_orders o
+LEFT JOIN (SELECT order_id, SUM(refund_amount) AS refunded
+           FROM fact_refunds GROUP BY order_id) r ON r.order_id = o.order_id
+GROUP BY o.order_month
+ORDER BY o.order_month;
 
-FROM retention_data r
-JOIN cohort_size c
-    ON r.cohort_month = c.cohort_month
-ORDER BY r.cohort_month, r.month_number;
+-- Q18 Revenue by device and traffic source
+SELECT device, traffic_source, COUNT(*) AS orders,
+  ROUND(SUM(total_price),0) AS revenue, ROUND(AVG(total_price),2) AS aov
+FROM fact_orders
+GROUP BY device, traffic_source
+ORDER BY revenue DESC;
 
--- ============================================================
--- QUERY 11: AVERAGE COHORT RETENTION
--- ============================================================
+-- Q19 Weekday vs weekend performance
+SELECT d.week_day, d.is_weekend, COUNT(*) AS orders,
+  ROUND(SUM(o.total_price),0) AS revenue, ROUND(AVG(o.total_price),2) AS aov
+FROM fact_orders o
+JOIN dim_date d ON d.`date` = o.order_date
+GROUP BY d.week_day, d.is_weekend
+ORDER BY revenue DESC;
 
-WITH customer_first_purchase AS (
-    SELECT
-        customer_id,
-        DATE_FORMAT(MIN(order_day), '%Y-%m') AS cohort_month
-    FROM v_orders
-    WHERE customer_id IS NOT NULL
-    GROUP BY customer_id
-),
-customer_activity AS (
-    SELECT DISTINCT
-        o.customer_id,
-        f.cohort_month,
-        o.order_month,
+-- Q20 Refund rate by shipping country
+SELECT o.shipping_country, COUNT(*) AS orders,
+  COUNT(DISTINCT r.order_id) AS refunded_orders,
+  ROUND(100.0*COUNT(DISTINCT r.order_id)/COUNT(*),1) AS refund_rate_pct
+FROM fact_orders o
+LEFT JOIN fact_refunds r ON r.order_id = o.order_id
+GROUP BY o.shipping_country
+ORDER BY refund_rate_pct DESC;
 
-        TIMESTAMPDIFF(
-            MONTH,
-            STR_TO_DATE(
-                CONCAT(f.cohort_month, '-01'),
-                '%Y-%m-%d'
-            ),
-            STR_TO_DATE(
-                CONCAT(o.order_month, '-01'),
-                '%Y-%m-%d'
-            )
-        ) AS month_number
-
-    FROM v_orders o
-    JOIN customer_first_purchase f
-        ON o.customer_id = f.customer_id
-),
-cohort_size AS (
-    SELECT
-        cohort_month,
-        COUNT(*) AS cohort_customers
-    FROM customer_first_purchase
-    GROUP BY cohort_month
-),
-retention AS (
-    SELECT
-        a.cohort_month,
-        a.month_number,
-        COUNT(DISTINCT a.customer_id) AS active_customers,
-        c.cohort_customers
-    FROM customer_activity a
-    JOIN cohort_size c
-        ON a.cohort_month = c.cohort_month
-    GROUP BY
-        a.cohort_month,
-        a.month_number,
-        c.cohort_customers
-)
-SELECT
-    month_number,
-    ROUND(
-        AVG(
-            100.0 * active_customers
-            / NULLIF(cohort_customers, 0)
-        ),
-        2
-    ) AS average_retention_percentage
-FROM retention
-GROUP BY month_number
-ORDER BY month_number;
-
--- ============================================================
--- QUERY 12: RFM CUSTOMER SEGMENTATION
--- Recency, Frequency, Monetary
--- ============================================================
-
-WITH customer_rfm AS (
-    SELECT
-        customer_id,
-
-        DATEDIFF(
-            (SELECT MAX(order_day) FROM v_orders),
-            MAX(order_day)
-        ) AS recency_days,
-
-        COUNT(DISTINCT order_id) AS frequency,
-
-        SUM(total_price) AS monetary
-
-    FROM v_orders
-    WHERE customer_id IS NOT NULL
-    GROUP BY customer_id
-),
-rfm_scores AS (
-    SELECT
-        customer_id,
-        recency_days,
-        frequency,
-        monetary,
-
-        NTILE(5) OVER (
-            ORDER BY recency_days DESC
-        ) AS recency_score,
-
-        NTILE(5) OVER (
-            ORDER BY frequency ASC
-        ) AS frequency_score,
-
-        NTILE(5) OVER (
-            ORDER BY monetary ASC
-        ) AS monetary_score
-
-    FROM customer_rfm
-)
-SELECT
-    customer_id,
-    recency_days,
-    frequency,
-    ROUND(monetary, 2) AS monetary_value,
-    recency_score,
-    frequency_score,
-    monetary_score,
-
-    CASE
-        WHEN recency_score >= 4
-             AND frequency_score >= 4
-             AND monetary_score >= 4
-            THEN 'Champions'
-
-        WHEN frequency_score >= 4
-             AND monetary_score >= 3
-            THEN 'Loyal Customers'
-
-        WHEN recency_score >= 4
-             AND frequency_score <= 2
-            THEN 'New Customers'
-
-        WHEN recency_score <= 2
-             AND frequency_score >= 3
-            THEN 'At Risk'
-
-        WHEN recency_score <= 2
-             AND frequency_score <= 2
-            THEN 'Lost Customers'
-
-        ELSE 'Potential Customers'
-    END AS customer_segment
-
-FROM rfm_scores
-ORDER BY monetary_value DESC;
-
--- ============================================================
--- QUERY 13: NEW VS RETURNING CUSTOMERS
--- Classifies each order by its purchase sequence
--- ============================================================
-
-WITH ranked_orders AS (
-    SELECT
-        order_id,
-        customer_id,
-        order_day,
-        total_price,
-
-        ROW_NUMBER() OVER (
-            PARTITION BY customer_id
-            ORDER BY order_day, order_id
-        ) AS purchase_number
-
-    FROM v_orders
-    WHERE customer_id IS NOT NULL
-)
-SELECT
-    CASE
-        WHEN purchase_number = 1 THEN 'New Customer'
-        ELSE 'Returning Customer'
-    END AS customer_type,
-
-    COUNT(DISTINCT order_id) AS total_orders,
-    COUNT(DISTINCT customer_id) AS total_customers,
-    ROUND(SUM(total_price), 2) AS total_revenue,
-    ROUND(AVG(total_price), 2) AS average_order_value
-
-FROM ranked_orders
-GROUP BY customer_type
-ORDER BY total_orders DESC;
-
--- ============================================================
--- QUERY 14: DISCOUNT IMPACT ANALYSIS
--- ============================================================
-
-SELECT
-    COALESCE(discount_type, 'No Discount Type')
-        AS discount_type,
-
-    COUNT(DISTINCT order_id) AS total_orders,
-
-    ROUND(SUM(total_price), 2) AS total_revenue,
-
-    ROUND(SUM(discount_amount), 2) AS total_discount,
-
-    ROUND(AVG(discount_amount), 2) AS average_discount,
-
-    ROUND(
-        100.0 * SUM(discount_amount)
-        / NULLIF(SUM(subtotal), 0),
-        2
-    ) AS discount_percentage_of_subtotal,
-
-    ROUND(
-        AVG(total_price),
-        2
-    ) AS average_order_value
-
-FROM v_orders
-GROUP BY discount_type
-ORDER BY total_revenue DESC;
-
--- ============================================================
--- QUERY 15: REFUND REASON ANALYSIS
--- ============================================================
-
-SELECT
-    COALESCE(refund_reason, 'Not Specified') AS refund_reason,
-
-    COUNT(DISTINCT order_id) AS refunded_orders,
-
-    ROUND(SUM(refund_amount), 2) AS total_refund_amount,
-
-    ROUND(AVG(refund_amount), 2) AS average_refund_amount
-
-FROM v_orders
-WHERE COALESCE(refund_amount, 0) > 0
-GROUP BY refund_reason
-ORDER BY total_refund_amount DESC;
-
--- ============================================================
--- QUERY 16: TOP 10 CUSTOMERS
--- ============================================================
-
-SELECT
-    customer_id,
-
-    COUNT(DISTINCT order_id) AS total_orders,
-
-    ROUND(SUM(total_price), 2) AS total_revenue,
-
-    ROUND(AVG(total_price), 2) AS average_order_value,
-
-    ROUND(SUM(refund_amount), 2) AS total_refunds,
-
-    ROUND(
-        SUM(total_price - COALESCE(refund_amount, 0)),
-        2
-    ) AS net_revenue,
-
-    MAX(order_day) AS last_order_date
-
-FROM v_orders
-WHERE customer_id IS NOT NULL
-GROUP BY customer_id
-ORDER BY total_revenue DESC
+-- Q21 Products most often bought together (top 10 pairs)
+SELECT p1.title AS product_a, p2.title AS product_b, COUNT(*) AS times_together
+FROM fact_order_items a
+JOIN fact_order_items b ON a.order_id = b.order_id AND a.product_id < b.product_id
+JOIN dim_product p1 ON p1.product_id = a.product_id
+JOIN dim_product p2 ON p2.product_id = b.product_id
+GROUP BY p1.title, p2.title
+ORDER BY times_together DESC
 LIMIT 10;
 
+-- Q22 Customer acquisition source: customers, revenue and average spend
+SELECT c.acquisition_source, COUNT(DISTINCT c.customer_id) AS customers,
+  ROUND(SUM(o.total_price),0) AS revenue,
+  ROUND(SUM(o.total_price)/COUNT(DISTINCT c.customer_id),2) AS revenue_per_customer
+FROM dim_customer c
+JOIN fact_orders o ON o.customer_id = c.customer_id
+GROUP BY c.acquisition_source
+ORDER BY revenue DESC;
+
+-- Q23 Marketing opt-in vs not
+SELECT c.accepts_marketing, COUNT(DISTINCT c.customer_id) AS customers,
+  COUNT(*) AS orders, ROUND(AVG(o.total_price),2) AS aov,
+  ROUND(COUNT(*)/COUNT(DISTINCT c.customer_id),2) AS orders_per_customer
+FROM dim_customer c
+JOIN fact_orders o ON o.customer_id = c.customer_id
+GROUP BY c.accepts_marketing;
+
+-- Q24 Average days between first and second order
+WITH r AS (
+  SELECT customer_id, order_date,
+         ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at, order_id) AS rn
+  FROM fact_orders
+)
+SELECT COUNT(*) AS customers_with_2plus_orders,
+       ROUND(AVG(DATEDIFF(b.order_date, a.order_date)),1) AS avg_days_to_second_order
+FROM r a
+JOIN r b ON a.customer_id = b.customer_id AND a.rn = 1 AND b.rn = 2;
+
+-- Q25 Customer lifetime value buckets
+SELECT CASE WHEN spend < 100 THEN '1. Under 100'
+            WHEN spend < 300 THEN '2. 100-299'
+            WHEN spend < 700 THEN '3. 300-699'
+            ELSE '4. 700+' END AS spend_bucket,
+  COUNT(*) AS customers, ROUND(SUM(spend),0) AS revenue,
+  ROUND(AVG(orders),2) AS avg_orders
+FROM vw_clv_base
+GROUP BY spend_bucket
+ORDER BY spend_bucket;
+
+-- Q26 Best product in each category
+SELECT category, title, units, revenue, margin_pct
+FROM (
+  SELECT category, title, units, revenue, margin_pct,
+         ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC) AS rn
+  FROM vw_top_products
+) t
+WHERE rn = 1
+ORDER BY revenue DESC;
+
+-- Q27 At-risk customers: 2+ orders, but none in the last 90 days of the data
+SELECT c.customer_id, c.full_name, c.country, v.orders, v.spend, v.last_order,
+       DATEDIFF('2025-12-31', v.last_order) AS days_inactive
+FROM vw_clv_base v
+JOIN dim_customer c ON c.customer_id = v.customer_id
+WHERE v.orders >= 2
+  AND v.last_order < DATE_SUB('2025-12-31', INTERVAL 90 DAY)
+ORDER BY v.spend DESC
+LIMIT 20;
+
+-- Q28 Shipping and tax by country
+SELECT shipping_country, COUNT(*) AS orders,
+  ROUND(SUM(shipping_fee),0) AS shipping_collected,
+  ROUND(SUM(tax),0) AS tax_collected,
+  ROUND(AVG(shipping_fee),2) AS avg_shipping
+FROM fact_orders
+GROUP BY shipping_country
+ORDER BY orders DESC;
+
+-- Q29 Order status breakdown
+SELECT financial_status, fulfillment_status, COUNT(*) AS orders,
+  ROUND(SUM(total_price),0) AS revenue,
+  ROUND(100.0*COUNT(*)/(SELECT COUNT(*) FROM fact_orders),1) AS pct_of_orders
+FROM fact_orders
+GROUP BY financial_status, fulfillment_status
+ORDER BY orders DESC;
+
+-- Q30 Low-margin, high-volume products (candidates for a price review)
+SELECT title, category, units, revenue, margin_pct
+FROM vw_top_products
+WHERE margin_pct < (SELECT AVG(margin_pct) FROM vw_top_products)
+  AND units > (SELECT AVG(units) FROM vw_top_products)
+ORDER BY revenue DESC;
+
+-- Q31 AOV: new vs returning orders, and discounted vs full price
+SELECT CASE WHEN is_first_order = 1 THEN 'New' ELSE 'Returning' END AS order_type,
+       CASE WHEN discount_code IS NULL THEN 'No discount' ELSE 'Discounted' END AS discount_use,
+       COUNT(*) AS orders, ROUND(AVG(total_price),2) AS aov
+FROM fact_orders
+GROUP BY order_type, discount_use
+ORDER BY order_type, discount_use;
