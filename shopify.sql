@@ -1,3 +1,4 @@
+CREATE DATABASE IF NOT EXISTS analytics_project;
 USE analytics_project;
 
 SHOW TABLES;
