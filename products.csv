@@ -1,0 +1,121 @@
+product_id,title,category,vendor,price,unit_cost
+1001,Home Item 001,Home,Alder & Co,95.93,55.99
+1002,Footwear Item 002,Footwear,Harbor,137.98,53.86
+1003,Beauty Item 003,Beauty,Alder & Co,14.22,7.26
+1004,Home Item 004,Home,Moss,74.05,37.34
+1005,Apparel Item 005,Apparel,Kite,27.7,16.82
+1006,Electronics Item 006,Electronics,Alder & Co,163.38,79.87
+1007,Home Item 007,Home,Alder & Co,62.88,29.27
+1008,Home Item 008,Home,Kite,38.79,21.02
+1009,Apparel Item 009,Apparel,Moss,31.72,13.64
+1010,Accessories Item 010,Accessories,Moss,46.08,18.06
+1011,Footwear Item 011,Footwear,Harbor,80.47,39.7
+1012,Electronics Item 012,Electronics,Harbor,279.78,132.91
+1013,Accessories Item 013,Accessories,Moss,45.7,19.18
+1014,Beauty Item 014,Beauty,Moss,27.34,12.58
+1015,Footwear Item 015,Footwear,Alder & Co,130.91,60.21
+1016,Apparel Item 016,Apparel,Kite,26.48,11.87
+1017,Accessories Item 017,Accessories,Northwind,67.6,31.36
+1018,Apparel Item 018,Apparel,Alder & Co,56.35,31.31
+1019,Beauty Item 019,Beauty,Harbor,49.14,21.58
+1020,Accessories Item 020,Accessories,Kite,16.8,10.66
+1021,Home Item 021,Home,Northwind,83.27,52.04
+1022,Footwear Item 022,Footwear,Moss,118.88,58.76
+1023,Electronics Item 023,Electronics,Harbor,283.21,127.02
+1024,Beauty Item 024,Beauty,Harbor,38.59,19.71
+1025,Home Item 025,Home,Alder & Co,81.55,49.3
+1026,Apparel Item 026,Apparel,Kite,42.35,23.11
+1027,Accessories Item 027,Accessories,Kite,31.23,18.47
+1028,Apparel Item 028,Apparel,Alder & Co,58.84,30.0
+1029,Apparel Item 029,Apparel,Alder & Co,53.53,28.9
+1030,Home Item 030,Home,Alder & Co,22.81,9.96
+1031,Home Item 031,Home,Harbor,127.42,72.69
+1032,Electronics Item 032,Electronics,Moss,271.96,111.7
+1033,Footwear Item 033,Footwear,Harbor,76.83,42.9
+1034,Footwear Item 034,Footwear,Harbor,126.48,76.93
+1035,Accessories Item 035,Accessories,Harbor,18.3,7.13
+1036,Apparel Item 036,Apparel,Northwind,68.7,36.71
+1037,Apparel Item 037,Apparel,Harbor,43.28,16.38
+1038,Accessories Item 038,Accessories,Northwind,50.25,28.53
+1039,Apparel Item 039,Apparel,Kite,72.25,27.12
+1040,Home Item 040,Home,Kite,119.92,75.64
+1041,Footwear Item 041,Footwear,Alder & Co,72.93,28.53
+1042,Beauty Item 042,Beauty,Northwind,55.8,35.58
+1043,Home Item 043,Home,Northwind,49.93,29.47
+1044,Footwear Item 044,Footwear,Harbor,64.49,34.06
+1045,Beauty Item 045,Beauty,Alder & Co,37.74,22.07
+1046,Beauty Item 046,Beauty,Alder & Co,28.55,16.8
+1047,Footwear Item 047,Footwear,Harbor,159.57,101.14
+1048,Apparel Item 048,Apparel,Northwind,77.54,33.03
+1049,Home Item 049,Home,Harbor,61.23,32.27
+1050,Apparel Item 050,Apparel,Harbor,86.94,32.91
+1051,Apparel Item 051,Apparel,Kite,43.91,23.49
+1052,Apparel Item 052,Apparel,Northwind,58.48,23.47
+1053,Home Item 053,Home,Northwind,53.28,27.68
+1054,Home Item 054,Home,Alder & Co,141.69,73.92
+1055,Home Item 055,Home,Kite,41.4,20.28
+1056,Home Item 056,Home,Northwind,25.84,13.1
+1057,Accessories Item 057,Accessories,Kite,37.24,21.57
+1058,Accessories Item 058,Accessories,Northwind,69.56,41.02
+1059,Apparel Item 059,Apparel,Kite,82.96,41.28
+1060,Apparel Item 060,Apparel,Northwind,73.66,39.03
+1061,Home Item 061,Home,Moss,135.8,85.47
+1062,Accessories Item 062,Accessories,Northwind,63.82,24.63
+1063,Accessories Item 063,Accessories,Northwind,42.09,16.21
+1064,Home Item 064,Home,Northwind,61.07,22.98
+1065,Accessories Item 065,Accessories,Harbor,56.78,31.08
+1066,Accessories Item 066,Accessories,Northwind,50.38,23.96
+1067,Accessories Item 067,Accessories,Kite,33.67,19.61
+1068,Footwear Item 068,Footwear,Kite,71.34,39.33
+1069,Apparel Item 069,Apparel,Kite,73.54,33.1
+1070,Footwear Item 070,Footwear,Moss,91.5,56.69
+1071,Apparel Item 071,Apparel,Harbor,85.89,49.71
+1072,Footwear Item 072,Footwear,Alder & Co,88.92,38.34
+1073,Beauty Item 073,Beauty,Harbor,16.14,7.41
+1074,Apparel Item 074,Apparel,Alder & Co,79.02,35.11
+1075,Apparel Item 075,Apparel,Harbor,34.96,13.89
+1076,Apparel Item 076,Apparel,Kite,36.65,14.45
+1077,Apparel Item 077,Apparel,Moss,63.96,40.35
+1078,Home Item 078,Home,Harbor,133.69,64.35
+1079,Accessories Item 079,Accessories,Moss,23.39,10.88
+1080,Home Item 080,Home,Harbor,60.34,34.33
+1081,Home Item 081,Home,Kite,121.06,62.45
+1082,Footwear Item 082,Footwear,Northwind,176.62,111.42
+1083,Beauty Item 083,Beauty,Kite,35.04,20.47
+1084,Apparel Item 084,Apparel,Northwind,34.35,16.96
+1085,Apparel Item 085,Apparel,Harbor,25.91,11.99
+1086,Apparel Item 086,Apparel,Alder & Co,39.93,25.79
+1087,Home Item 087,Home,Alder & Co,37.14,21.0
+1088,Accessories Item 088,Accessories,Alder & Co,51.3,32.59
+1089,Apparel Item 089,Apparel,Moss,32.92,12.69
+1090,Accessories Item 090,Accessories,Kite,41.37,25.04
+1091,Apparel Item 091,Apparel,Harbor,70.13,37.95
+1092,Home Item 092,Home,Kite,95.55,36.94
+1093,Footwear Item 093,Footwear,Alder & Co,83.97,44.21
+1094,Footwear Item 094,Footwear,Northwind,156.49,86.98
+1095,Footwear Item 095,Footwear,Northwind,145.85,51.59
+1096,Accessories Item 096,Accessories,Alder & Co,54.86,26.68
+1097,Footwear Item 097,Footwear,Harbor,75.73,45.26
+1098,Apparel Item 098,Apparel,Kite,33.04,14.49
+1099,Apparel Item 099,Apparel,Harbor,85.29,41.58
+1100,Electronics Item 100,Electronics,Northwind,137.35,66.3
+1101,Beauty Item 101,Beauty,Northwind,25.05,11.04
+1102,Home Item 102,Home,Harbor,83.52,52.24
+1103,Apparel Item 103,Apparel,Northwind,68.09,39.79
+1104,Electronics Item 104,Electronics,Northwind,288.02,110.36
+1105,Home Item 105,Home,Kite,57.24,37.16
+1106,Home Item 106,Home,Harbor,140.23,86.07
+1107,Footwear Item 107,Footwear,Moss,62.98,27.41
+1108,Apparel Item 108,Apparel,Northwind,61.09,36.72
+1109,Apparel Item 109,Apparel,Harbor,66.21,25.29
+1110,Beauty Item 110,Beauty,Harbor,15.29,9.93
+1111,Accessories Item 111,Accessories,Harbor,20.14,11.07
+1112,Apparel Item 112,Apparel,Harbor,52.24,28.47
+1113,Footwear Item 113,Footwear,Alder & Co,175.95,66.36
+1114,Accessories Item 114,Accessories,Harbor,46.57,28.83
+1115,Apparel Item 115,Apparel,Alder & Co,85.65,30.72
+1116,Beauty Item 116,Beauty,Harbor,50.22,21.21
+1117,Home Item 117,Home,Kite,80.76,31.73
+1118,Home Item 118,Home,Moss,122.02,71.14
+1119,Footwear Item 119,Footwear,Moss,62.14,25.44
+1120,Accessories Item 120,Accessories,Moss,18.33,11.42
